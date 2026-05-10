@@ -1,0 +1,32 @@
+{
+  "name": "obsidian-upic-plugin",
+  "version": "0.1.0",
+  "description": "Automatic image uploading in Obsidian via uPic.app — paste, drag, and batch-upload local images to your configured uPic host.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -noEmit -skipLibCheck"
+  },
+  "keywords": [
+    "obsidian",
+    "obsidian-plugin",
+    "upic",
+    "image-upload",
+    "screenshot"
+  ],
+  "author": "Neo 孫",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@typescript-eslint/parser": "^6.21.0",
+    "builtin-modules": "^3.3.0",
+    "esbuild": "^0.20.0",
+    "obsidian": "^1.4.11",
+    "tslib": "^2.6.2",
+    "typescript": "^5.3.3",
+    "vitest": "^1.2.2"
+  }
+}

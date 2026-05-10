@@ -1,0 +1,72 @@
+# Changelog
+
+All notable changes to this project will be documented here.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.1.0] — 2026-05-11
+
+Initial public release. TypeScript Obsidian plugin that uploads images via the
+installed [uPic.app](https://github.com/gee1k/uPic) and rewrites links inline.
+
+### Added
+
+- **Paste image auto-upload.** When you paste an image from the clipboard
+  (`Cmd+V`), the plugin intercepts it, uploads via uPic, and inserts
+  `![](https://img.aws.xin/uPic/...)` at the cursor. If the upload fails,
+  the image falls back to a local vault attachment so your content isn't lost.
+- **Drag-and-drop auto-upload.** Drag an image file from Finder into the
+  editor and it uploads automatically instead of becoming a local attachment.
+- **"Upload all local images in current note" command.** Scans the active note
+  for both `![alt](path.png)` and `![[path.png]]` syntaxes, uploads every
+  local image it finds, and rewrites the links to CDN URLs in one atomic
+  operation. Network URLs are left untouched. Optional toggle to delete the
+  local vault copy after successful upload.
+- **"Download all network images in current note to local" command.** The
+  inverse: fetches every `![](https://...)` image and saves it to the vault
+  as a wikilink, using Obsidian's `requestUrl` so proxy / CORS settings
+  are respected.
+- **Context-menu "Upload image to uPic".** Right-click a local image in edit
+  mode to upload it in-place (the match under the cursor is the target).
+- **Settings tab.** Configure uPic binary path, per-event toggles
+  (paste / drag), "delete local after upload" preference, success toasts,
+  and per-upload timeout.
+- **Frontmatter override.** Add `upic-auto-upload: false` to a note's
+  frontmatter to disable automatic upload for that file only. Commands still
+  work manually.
+- **Sandbox path workaround.** Files outside uPic's Security-Scoped Bookmark
+  whitelist (`~/`, `/Users/`, `/Applications/`, `/System/`, `/opt/`,
+  `/Volumes/`, `/cores/`) are transparently staged into `~/.upic-staging/`
+  using a SHA-1 content hash so uploads work for any path. Idempotent:
+  identical bytes reuse the same staged file.
+- **Test suite.** 46 vitest tests across 3 files covering URL extraction,
+  markdown/wikilink parsing, frontmatter parsing, sandbox classification,
+  and staging dedup.
+
+### Architecture
+
+This plugin is a standalone TypeScript/Obsidian package. It shares design
+philosophy (and a near-identical `_run_upic` / `_extract_url` implementation)
+with the companion Python project
+[`upic-mcp`](https://github.com/neosun100/upic-mcp), which exposes uPic to
+AI agents via the Model Context Protocol. Both projects wrap the installed
+uPic.app without modifying its source.
+
+### Requirements
+
+- macOS (uPic is macOS-only)
+- Obsidian 1.4.0 or later
+- [uPic.app](https://apps.apple.com/cn/app/id1549159979) installed and logged
+  into at least one host
+
+### Known Limitations
+
+- No host-per-upload selection yet — uploads always use uPic's UI-configured
+  default host. Change it via the uPic menu bar.
+- No progress bar for large uploads; a persistent toast is shown while in
+  flight.
+- Timeouts use a simple per-upload deadline; no exponential backoff or retry
+  yet.
+
+[0.1.0]: https://github.com/neosun100/obsidian-upic-plugin/releases/tag/0.1.0

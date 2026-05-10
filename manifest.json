@@ -1,0 +1,11 @@
+{
+  "id": "obsidian-upic-plugin",
+  "name": "uPic Uploader",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Automatic image uploading via uPic.app. Paste, drag, or batch-upload local images to your configured uPic host with a stable CDN URL returned inline.",
+  "author": "Neo 孫",
+  "authorUrl": "https://github.com/neosun100",
+  "fundingUrl": "https://github.com/neosun100",
+  "isDesktopOnly": true
+}
