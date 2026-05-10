@@ -5,6 +5,32 @@ All notable changes to this project will be documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Three hand-drawn SVG architecture diagrams in `docs/`, rendered at 2×
+  resolution and hosted on the CDN for inline use in README and docs:
+  - `architecture.svg` — four-layer system diagram (Obsidian editor → TS
+    plugin → uPic.app CLI → image host) with every internal module labeled.
+  - `event-flow.svg` — three-trigger pipeline (paste / drag / command)
+    funneling through frontmatter + sandbox gates into a single spawn call.
+  - `ecosystem.svg` — relationship between uPic.app, `upic-mcp`, and this
+    plugin, highlighting the shared design.
+- README now embeds these diagrams in the Features, How It Works, and
+  Related Projects sections so they render correctly on GitHub, Notion, and
+  any Markdown viewer.
+
+### Changed
+
+- README "How It Works" section rewritten: ASCII-art diagram replaced by the
+  `architecture.png` CDN image, and a new **Event Flow** subsection added
+  with the `event-flow.png` diagram showing both decision gates
+  (frontmatter and sandbox).
+- README "Related Projects" renamed and illustrated with the ecosystem
+  diagram, making the two-wrapper relationship explicit at a glance.
+- Project layout table updated to include the new `docs/` directory.
+
 ## [0.1.0] — 2026-05-11
 
 Initial public release. TypeScript Obsidian plugin that uploads images via the

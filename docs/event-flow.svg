@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 820">
+  <style>
+    text{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;fill:#e2e8f0}
+    .dim{fill:#94a3b8}
+    .sub{fill:#64748b}
+    .mono{font-family:'SF Mono','Monaco',Menlo,monospace}
+    .step-title{font-size:13px;font-weight:700}
+    .step-desc{font-size:11px}
+    .tiny{font-size:10px}
+  </style>
+  <defs>
+    <linearGradient id="paste-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#a855f7"/>
+      <stop offset="100%" style="stop-color:#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="drop-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#4facfe"/>
+      <stop offset="100%" style="stop-color:#00d4ff"/>
+    </linearGradient>
+    <linearGradient id="cmd-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#fa709a"/>
+      <stop offset="100%" style="stop-color:#fee140"/>
+    </linearGradient>
+    <linearGradient id="ok-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#22c55e"/>
+      <stop offset="100%" style="stop-color:#10b981"/>
+    </linearGradient>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="strokeWidth" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect width="600" height="820" rx="12" fill="#0f172a"/>
+
+  <text x="300" y="30" text-anchor="middle" font-size="17" font-weight="700">Event Flow</text>
+  <text x="300" y="48" text-anchor="middle" class="dim" font-size="11">three triggers · one pipeline · atomic inline rewrite</text>
+
+  <!-- Three trigger sources at top -->
+  <rect x="40" y="72" width="165" height="64" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+  <text x="122" y="92" text-anchor="middle" class="step-title" fill="#c4b5fd">① Cmd+V paste</text>
+  <text x="122" y="110" text-anchor="middle" class="step-desc dim">clipboard contains</text>
+  <text x="122" y="124" text-anchor="middle" class="step-desc dim">image blob</text>
+
+  <rect x="217" y="72" width="165" height="64" rx="10" fill="#1e293b" stroke="#4facfe" stroke-width="2"/>
+  <text x="299" y="92" text-anchor="middle" class="step-title" fill="#7dd3fc">② Drag + drop</text>
+  <text x="299" y="110" text-anchor="middle" class="step-desc dim">image file(s) from</text>
+  <text x="299" y="124" text-anchor="middle" class="step-desc dim">Finder / desktop</text>
+
+  <rect x="394" y="72" width="165" height="64" rx="10" fill="#1e293b" stroke="#fa709a" stroke-width="2"/>
+  <text x="476" y="92" text-anchor="middle" class="step-title" fill="#fda4af">③ Cmd+P command</text>
+  <text x="476" y="110" text-anchor="middle" class="step-desc dim">"Upload all images"</text>
+  <text x="476" y="124" text-anchor="middle" class="step-desc dim">or right-click menu</text>
+
+  <!-- Converging arrows -->
+  <line x1="122" y1="138" x2="250" y2="190" stroke="#a855f7" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="299" y1="138" x2="299" y2="188" stroke="#4facfe" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="476" y1="138" x2="348" y2="190" stroke="#fa709a" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Gate 1: frontmatter check -->
+  <polygon points="299,200 420,250 299,300 178,250" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+  <text x="299" y="240" text-anchor="middle" class="step-title" fill="#fcd34d">Frontmatter gate</text>
+  <text x="299" y="258" text-anchor="middle" class="mono tiny sub">upic-auto-upload:</text>
+  <text x="299" y="274" text-anchor="middle" class="mono tiny sub">false?</text>
+
+  <!-- skip branch (left) -->
+  <line x1="180" y1="262" x2="90" y2="310" stroke="#ef4444" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="42" y="258" width="40" height="20" rx="3" fill="#7f1d1d" stroke="#ef4444" stroke-width="1"/>
+  <text x="62" y="273" text-anchor="middle" class="mono tiny" fill="#fda4af">YES</text>
+
+  <rect x="20" y="315" width="160" height="50" rx="6" fill="#1e293b" stroke="#ef4444" stroke-width="2"/>
+  <text x="100" y="335" text-anchor="middle" class="step-desc" fill="#fda4af">Skip entirely</text>
+  <text x="100" y="352" text-anchor="middle" class="tiny dim">fall through to</text>
+  <text x="100" y="362" text-anchor="middle" class="tiny dim">Obsidian default</text>
+
+  <!-- continue branch (right + down) -->
+  <line x1="418" y1="262" x2="510" y2="262" stroke="#22c55e" stroke-width="2"/>
+  <rect x="512" y="254" width="44" height="20" rx="3" fill="#064e3b" stroke="#22c55e" stroke-width="1"/>
+  <text x="534" y="269" text-anchor="middle" class="mono tiny" fill="#86efac">NO</text>
+
+  <!-- Path to write-to-tmp -->
+  <line x1="299" y1="300" x2="299" y2="332" stroke="#22c55e" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Step: write to temp / collect paths -->
+  <rect x="170" y="340" width="260" height="60" rx="8" fill="#1e293b" stroke="#4facfe" stroke-width="2"/>
+  <text x="300" y="361" text-anchor="middle" class="step-title" fill="#7dd3fc">Collect source path(s)</text>
+  <text x="300" y="380" text-anchor="middle" class="step-desc dim">paste → write blob to tmpdir()</text>
+  <text x="300" y="393" text-anchor="middle" class="step-desc dim">drag → use File.path directly</text>
+
+  <line x1="300" y1="402" x2="300" y2="432" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Gate 2: sandbox check -->
+  <polygon points="300,442 470,495 300,548 130,495" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+  <text x="300" y="485" text-anchor="middle" class="step-title" fill="#c4b5fd">Sandbox whitelist?</text>
+  <text x="300" y="504" text-anchor="middle" class="mono tiny sub">$HOME · /Users</text>
+  <text x="300" y="518" text-anchor="middle" class="mono tiny sub">/Applications · /Volumes</text>
+
+  <!-- NO path (left, stage) -->
+  <line x1="128" y1="505" x2="80" y2="575" stroke="#f59e0b" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="50" y="500" width="44" height="20" rx="3" fill="#78350f" stroke="#f59e0b" stroke-width="1"/>
+  <text x="72" y="515" text-anchor="middle" class="mono tiny" fill="#fcd34d">NO</text>
+
+  <rect x="20" y="580" width="165" height="66" rx="6" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+  <text x="102" y="600" text-anchor="middle" class="step-desc" fill="#fcd34d">Stage via SHA-1</text>
+  <text x="102" y="617" text-anchor="middle" class="tiny dim">copy to</text>
+  <text x="102" y="630" text-anchor="middle" class="mono tiny" fill="#fcd34d">~/.upic-staging/</text>
+  <text x="102" y="642" text-anchor="middle" class="tiny dim">(idempotent dedup)</text>
+
+  <!-- YES path (right, direct) -->
+  <line x1="470" y1="505" x2="520" y2="575" stroke="#22c55e" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="510" y="500" width="44" height="20" rx="3" fill="#064e3b" stroke="#22c55e" stroke-width="1"/>
+  <text x="532" y="515" text-anchor="middle" class="mono tiny" fill="#86efac">YES</text>
+
+  <rect x="420" y="580" width="165" height="66" rx="6" fill="#1e293b" stroke="#22c55e" stroke-width="2"/>
+  <text x="502" y="600" text-anchor="middle" class="step-desc" fill="#86efac">Use path directly</text>
+  <text x="502" y="617" text-anchor="middle" class="tiny dim">uPic can read it</text>
+  <text x="502" y="635" text-anchor="middle" class="mono tiny" fill="#86efac">staged_from = null</text>
+
+  <!-- Both paths converge to spawn -->
+  <line x1="102" y1="646" x2="102" y2="672" stroke="#f59e0b" stroke-width="2"/>
+  <line x1="102" y1="672" x2="300" y2="672" stroke="#64748b" stroke-width="2"/>
+  <line x1="502" y1="646" x2="502" y2="672" stroke="#22c55e" stroke-width="2"/>
+  <line x1="502" y1="672" x2="300" y2="672" stroke="#64748b" stroke-width="2"/>
+  <line x1="300" y1="672" x2="300" y2="690" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Spawn -->
+  <rect x="60" y="695" width="480" height="52" rx="8" fill="#1e293b" stroke="#22c55e" stroke-width="2"/>
+  <text x="80" y="716" class="step-title" fill="#86efac">Spawn uPic CLI · parse stdout · rewrite Markdown</text>
+  <rect x="80" y="722" width="440" height="20" rx="3" fill="#0f172a"/>
+  <text x="90" y="737" class="mono tiny" fill="#e2e8f0">spawn(UPIC_BINARY, ["-u", safePath, "-o", "url"]) → extractUrl(stdout)</text>
+
+  <line x1="300" y1="750" x2="300" y2="772" stroke="#64748b" stroke-width="2" marker-end="url(#arr)"/>
+
+  <!-- Success bar -->
+  <rect x="60" y="778" width="480" height="32" rx="6" fill="url(#ok-grad)" opacity="0.2" stroke="#22c55e" stroke-width="1"/>
+  <text x="300" y="798" text-anchor="middle" class="mono" font-size="11" fill="#86efac">✓ editor.replaceSelection(`![](${url})`) · inline, atomic, no data loss</text>
+</svg>

@@ -17,6 +17,12 @@ Existing Obsidian image-upload plugins (like [`obsidian-image-auto-upload-plugin
 
 ## Features
 
+<p align="center">
+  <img src="https://img.aws.xin/uPic/obsidian-upic-ecosystem.png" alt="uPic ecosystem: one macOS image uploader, two wrappers (upic-mcp for AI agents, this plugin for Obsidian), and a shared design" style="width:100%;max-width:720px" />
+</p>
+
+One pipeline, seven trigger surfaces:
+
 | Feature | Trigger | Behavior |
 |---|---|---|
 | **Paste auto-upload** | `Cmd+V` an image from clipboard | Upload via uPic → replace paste with `![](cdn_url)` |
@@ -126,42 +132,29 @@ Settings → Community Plugins → uPic Uploader → ⚙.
 
 ## How It Works
 
-```
-┌─────────────────────────────────────────────────┐
-│       Obsidian editor (TypeScript plugin)       │
-│                                                 │
-│  • Paste / drag / context-menu event handlers  │
-│  • "Upload all" / "Download all" commands       │
-│  • Markdown + wikilink image parser             │
-│  • YAML frontmatter gate                        │
-│  • Fallback-to-vault on upload failure          │
-└─────────────────┬───────────────────────────────┘
-                  │ child_process.spawn(...)
-                  │ never uses shell
-                  ▼
-┌─────────────────────────────────────────────────┐
-│   /Applications/uPic.app (unmodified)           │
-│                                                 │
-│   1. Read UserDefaults (default host, quality)  │
-│   2. Compress via BaseUploaderUtil              │
-│      (libminipng for PNG, NSBitmap for JPG)     │
-│   3. Upload to configured host                  │
-│   4. Print URL to stdout                        │
-└─────────────────┬───────────────────────────────┘
-                  │ HTTPS
-                  ▼
-┌─────────────────────────────────────────────────┐
-│  Image host (S3/R2, Qiniu, Imgur, ... 12 total) │
-└─────────────────────────────────────────────────┘
-```
+<p align="center">
+  <img src="https://img.aws.xin/uPic/obsidian-upic-architecture.png" alt="Four-layer architecture: Obsidian editor → TypeScript plugin → uPic.app CLI → image host" style="width:100%;max-width:720px" />
+</p>
 
-### Sandbox Path Staging
+Four layers, each with a clear single responsibility:
 
-uPic is a Sandboxed macOS app. Its CLI mode can only read files under paths with valid Security-Scoped Bookmarks: `~/`, `/Users/`, `/Applications/`, `/System/`, `/opt/`, `/Volumes/`, `/cores/`. Everything else returns `isReadableFile: false` and the upload silently fails.
+1. **Obsidian (Electron)** emits editor events (paste / drop / context-menu) and exposes command-palette hooks. The plugin attaches via `this.registerEvent(workspace.on(...))`.
+2. **obsidian-upic-plugin** (this project) is ~340 LOC of TypeScript, bundled into a 24.5 KB `main.js`. Handlers convert editor events to file paths, `src/upic.ts` spawns the CLI, and `utils/markdown.ts` rewrites `![]()` / `![[]]` syntaxes atomically.
+3. **uPic.app CLI** (untouched) reads its UserDefaults (default host, quality factor, save-key template), runs the file through `BaseUploaderUtil.compressImage` (PNG → `libminipng`; JPG → `NSBitmapImageRep`), picks the matching adapter from 12 host types, uploads over HTTPS, and prints the final URL.
+4. **Image host** returns a stable CDN URL that gets rewritten inline in your note.
 
-This plugin detects out-of-whitelist paths and transparently copies them to `~/.upic-staging/<sha1prefix>_<filename>` before invoking uPic. Staging is idempotent — re-uploading the same bytes reuses the existing staged file rather than duplicating.
+### Event Flow
 
-Clipboard paste images are written to `tmpdir()` first, so they always go through the staging path. This keeps the hot code path simple: *always* stage unless the source is already in the whitelist.
+Three trigger surfaces converge on a single pipeline with two decision gates:
+
+<p align="center">
+  <img src="https://img.aws.xin/uPic/obsidian-upic-event-flow.png" alt="Three triggers (paste, drag, command) funnel through frontmatter gate, path collection, sandbox whitelist check, and finally spawn uPic" style="width:100%;max-width:720px" />
+</p>
+
+- **Gate 1 — Frontmatter:** the plugin reads the note's YAML and skips if `upic-auto-upload: false`, falling through to Obsidian's default behavior.
+- **Gate 2 — Sandbox whitelist:** if the resolved source path is under `$HOME`, `/Users/`, `/Applications/`, `/System/`, `/opt/`, `/Volumes/`, or `/cores/`, uPic can read it directly. Otherwise the file is copied into `~/.upic-staging/<sha1prefix>_<name>` so uPic's Security-Scoped Bookmarks can reach it.
+- **One spawn:** all paths converge on a single `spawn(UPIC_BINARY, ["-u", safePath, "-o", "url"])` call, no shell involved.
+- **Atomic rewrite:** on success, `editor.replaceSelection(markdownImageLink)` inserts the URL inline. On failure, paste falls back to a local vault attachment so content is never lost.
 
 ## Testing
 
@@ -202,6 +195,13 @@ obsidian-upic-plugin/
 │       ├── url-extract.ts     parse uPic stdout → URL
 │       ├── markdown.ts        find/rewrite ![]() and ![[]] syntaxes
 │       └── frontmatter.ts     per-file upic-auto-upload gate
+├── docs/                      Architecture diagrams (SVG sources + PNG renders)
+│   ├── architecture.svg       4-layer system architecture
+│   ├── architecture.png
+│   ├── event-flow.svg         Three-trigger event pipeline
+│   ├── event-flow.png
+│   ├── ecosystem.svg          uPic ecosystem: menu-bar UI + upic-mcp + this plugin
+│   └── ecosystem.png
 ├── tests/                     vitest unit tests (node env, no Obsidian runtime)
 ├── package.json
 ├── tsconfig.json
@@ -228,9 +228,15 @@ obsidian-upic-plugin/
 
 ## Related Projects
 
-- **[`upic-mcp`](https://github.com/neosun100/upic-mcp)** — the same uPic integration, but exposed as a Model Context Protocol server so AI agents (Claude, Kiro, Cursor) can upload images via tool calls. Shares the sandbox-path staging design 1:1 with this plugin.
-- **[uPic](https://github.com/gee1k/uPic)** — the excellent macOS image uploader both projects wrap. MIT by [Svend Jin](https://github.com/gee1k).
-- **[`obsidian-image-auto-upload-plugin`](https://github.com/renmu123/obsidian-image-auto-upload-plugin)** — the PicGo/PicList-based inspiration for this plugin's feature set.
+uPic has a growing ecosystem of wrappers, each targeting a different audience:
+
+<p align="center">
+  <img src="https://img.aws.xin/uPic/obsidian-upic-ecosystem.png" alt="uPic ecosystem diagram: menu-bar UI, upic-mcp Python server, and this Obsidian plugin all share uPic.app as their execution core" style="width:100%;max-width:720px" />
+</p>
+
+- **[uPic](https://github.com/gee1k/uPic)** — the macOS menu-bar image uploader at the core of all of this. 12 hosts, automatic compression, unmodified. MIT by [Svend Jin](https://github.com/gee1k).
+- **[`upic-mcp`](https://github.com/neosun100/upic-mcp)** — the **same** uPic integration exposed to AI agents via the Model Context Protocol. Python / FastMCP / 60 tests. Sibling project — shares `extractUrl`, SHA-1 content-hash staging, and subprocess-timeout designs 1:1 with this plugin.
+- **[`obsidian-image-auto-upload-plugin`](https://github.com/renmu123/obsidian-image-auto-upload-plugin)** — the PicGo-based predecessor that inspired this plugin's feature set. Requires PicGo running as a local HTTP server; this project removes that dependency by spawning uPic's CLI directly.
 
 ## Contributing
 

@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 700">
+  <style>
+    text{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;fill:#e2e8f0}
+    .dim{fill:#94a3b8}
+    .sub{fill:#64748b}
+    .mono{font-family:'SF Mono','Monaco',Menlo,monospace}
+    .title{font-size:16px;font-weight:700}
+    .sub-title{font-size:12px;font-weight:600}
+    .small{font-size:10px}
+  </style>
+  <defs>
+    <linearGradient id="upic-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#22c55e"/>
+      <stop offset="100%" style="stop-color:#10b981"/>
+    </linearGradient>
+    <linearGradient id="mcp-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#667eea"/>
+      <stop offset="100%" style="stop-color:#764ba2"/>
+    </linearGradient>
+    <linearGradient id="obs-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#a855f7"/>
+      <stop offset="100%" style="stop-color:#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="host-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fa709a"/>
+      <stop offset="100%" style="stop-color:#fee140"/>
+    </linearGradient>
+    <marker id="arr-gray" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="strokeWidth" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect width="600" height="700" rx="12" fill="#0f172a"/>
+
+  <!-- Title -->
+  <text x="300" y="30" text-anchor="middle" class="title">uPic Ecosystem</text>
+  <text x="300" y="50" text-anchor="middle" class="dim small">One macOS image uploader · two wrappers · shared design</text>
+
+  <!-- Central: uPic.app (unmodified core) -->
+  <circle cx="300" cy="280" r="90" fill="#1e293b" stroke="#22c55e" stroke-width="3"/>
+  <circle cx="300" cy="280" r="60" fill="url(#upic-grad)" opacity="0.2"/>
+  <text x="300" y="260" text-anchor="middle" class="title" fill="#86efac">uPic.app</text>
+  <text x="300" y="280" text-anchor="middle" class="sub-title" fill="#86efac">(unmodified)</text>
+  <text x="300" y="302" text-anchor="middle" class="small dim">/Applications/uPic.app</text>
+  <text x="300" y="316" text-anchor="middle" class="small dim">12 hosts · 10 formats</text>
+  <text x="300" y="330" text-anchor="middle" class="small dim">menu-bar app</text>
+
+  <!-- Three wrappers around uPic -->
+
+  <!-- 1. Upper-left: menu bar (UI) -->
+  <rect x="30" y="115" width="180" height="82" rx="10" fill="#1e293b" stroke="#fa709a" stroke-width="2"/>
+  <text x="120" y="136" text-anchor="middle" class="sub-title" fill="#fda4af">Menu-bar UI</text>
+  <text x="120" y="152" text-anchor="middle" class="small dim">uPic's built-in</text>
+  <text x="120" y="166" text-anchor="middle" class="small dim">popup + Finder drops</text>
+  <text x="120" y="184" text-anchor="middle" class="mono small sub">interactive users</text>
+
+  <line x1="186" y1="197" x2="240" y2="240" stroke="#fa709a" stroke-width="2" marker-end="url(#arr-gray)"/>
+
+  <!-- 2. Upper-right: upic-mcp (Python, for AI agents) -->
+  <rect x="390" y="115" width="180" height="112" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+  <text x="480" y="136" text-anchor="middle" class="sub-title" fill="#c4b5fd">upic-mcp</text>
+  <text x="480" y="150" text-anchor="middle" class="mono small dim">Python · MCP server</text>
+  <text x="480" y="168" text-anchor="middle" class="small dim">5 tools · 60 tests</text>
+  <line x1="405" y1="176" x2="555" y2="176" stroke="#a855f7" stroke-width="1" opacity="0.3"/>
+  <text x="480" y="192" text-anchor="middle" class="small dim">AI agents</text>
+  <text x="400" y="207" class="mono small sub">Claude · Kiro · Cursor</text>
+  <text x="480" y="220" text-anchor="middle" class="small" fill="#c4b5fd">via MCP protocol</text>
+
+  <line x1="414" y1="227" x2="360" y2="250" stroke="#a855f7" stroke-width="2" marker-end="url(#arr-gray)"/>
+
+  <!-- 3. Lower: obsidian-upic-plugin (this project) -->
+  <rect x="210" y="440" width="180" height="112" rx="10" fill="#1e293b" stroke="#4facfe" stroke-width="3"/>
+  <rect x="212" y="442" width="176" height="108" rx="9" fill="#4facfe" opacity="0.08"/>
+  <text x="300" y="462" text-anchor="middle" class="sub-title" fill="#7dd3fc">obsidian-upic-plugin</text>
+  <text x="300" y="478" text-anchor="middle" class="mono small dim">TypeScript · Obsidian</text>
+  <text x="300" y="493" text-anchor="middle" class="small dim">7 features · 46 tests</text>
+  <line x1="225" y1="502" x2="375" y2="502" stroke="#4facfe" stroke-width="1" opacity="0.3"/>
+  <text x="300" y="518" text-anchor="middle" class="small dim">Obsidian users</text>
+  <text x="300" y="533" text-anchor="middle" class="mono small sub">paste · drag · commands</text>
+  <text x="300" y="547" text-anchor="middle" class="small" fill="#7dd3fc">this project ★</text>
+
+  <line x1="300" y1="440" x2="300" y2="380" stroke="#4facfe" stroke-width="2" marker-end="url(#arr-gray)"/>
+
+  <!-- "shared" label between upic-mcp and obsidian-upic-plugin -->
+  <path d="M 480 227 Q 500 350 390 480" fill="none" stroke="#64748b" stroke-width="1" stroke-dasharray="4,3"/>
+  <rect x="445" y="380" width="130" height="50" rx="8" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+  <text x="510" y="398" text-anchor="middle" class="small sub-title" fill="#94a3b8">Shared design</text>
+  <text x="510" y="412" text-anchor="middle" class="small sub">extractUrl · SHA-1</text>
+  <text x="510" y="424" text-anchor="middle" class="small sub">stage · timeout</text>
+
+  <!-- Downstream: image host -->
+  <line x1="300" y1="370" x2="300" y2="582" stroke="#0f172a" stroke-width="0"/>
+  <rect x="60" y="580" width="480" height="72" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+  <text x="80" y="602" class="sub-title" fill="#fcd34d">Image host (chosen by uPic UI default)</text>
+
+  <rect x="80" y="612" width="92" height="28" rx="5" fill="#78350f" opacity="0.5" stroke="#f59e0b" stroke-width="1"/>
+  <text x="126" y="629" text-anchor="middle" class="small" fill="#fcd34d">S3 / R2</text>
+  <rect x="178" y="612" width="92" height="28" rx="5" fill="#78350f" opacity="0.5" stroke="#f59e0b" stroke-width="1"/>
+  <text x="224" y="629" text-anchor="middle" class="small" fill="#fcd34d">Qiniu KODO</text>
+  <rect x="276" y="612" width="92" height="28" rx="5" fill="#78350f" opacity="0.5" stroke="#f59e0b" stroke-width="1"/>
+  <text x="322" y="629" text-anchor="middle" class="small" fill="#fcd34d">Imgur</text>
+  <rect x="374" y="612" width="92" height="28" rx="5" fill="#78350f" opacity="0.5" stroke="#f59e0b" stroke-width="1"/>
+  <text x="420" y="629" text-anchor="middle" class="small" fill="#fcd34d">Aliyun · Tencent</text>
+  <rect x="472" y="612" width="60" height="28" rx="5" fill="#78350f" opacity="0.5" stroke="#f59e0b" stroke-width="1"/>
+  <text x="502" y="629" text-anchor="middle" class="small" fill="#fcd34d">+ 8</text>
+
+  <!-- Footer -->
+  <text x="300" y="678" text-anchor="middle" class="sub small">Zero source modification · UI settings inherited 1:1 · One CDN URL back up the chain</text>
+</svg>

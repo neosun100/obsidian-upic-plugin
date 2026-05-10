@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800">
+  <style>
+    text{font-family:-apple-system,'Segoe UI',system-ui,sans-serif;fill:#e2e8f0}
+    .dim{fill:#94a3b8}
+    .sub{fill:#64748b}
+    .mono{font-family:'SF Mono','Monaco',Menlo,monospace}
+    .layer-title{font-size:15px;font-weight:700}
+    .card-title{font-size:13px;font-weight:600}
+    .card-desc{font-size:10px}
+    .arrow-label{font-size:10px;font-family:'SF Mono','Monaco',monospace}
+  </style>
+  <defs>
+    <linearGradient id="obs-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#a855f7"/>
+      <stop offset="100%" style="stop-color:#7c3aed"/>
+    </linearGradient>
+    <linearGradient id="plugin-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4facfe"/>
+      <stop offset="100%" style="stop-color:#00d4ff"/>
+    </linearGradient>
+    <linearGradient id="upic-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#43e97b"/>
+      <stop offset="100%" style="stop-color:#38f9d7"/>
+    </linearGradient>
+    <linearGradient id="host-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#fa709a"/>
+      <stop offset="100%" style="stop-color:#fee140"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="strokeWidth" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+
+  <rect width="600" height="800" rx="12" fill="#0f172a"/>
+
+  <text x="300" y="30" text-anchor="middle" font-size="17" font-weight="700">obsidian-upic-plugin  Architecture</text>
+  <text x="300" y="48" text-anchor="middle" class="dim" font-size="11">Obsidian editor → TS plugin → uPic.app CLI → image host (4 layers)</text>
+
+  <!-- Layer 1: Obsidian -->
+  <rect x="60" y="70" width="480" height="100" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="2"/>
+  <text x="80" y="92" class="layer-title" fill="#c4b5fd">1 · Obsidian (Electron)</text>
+  <text x="530" y="92" text-anchor="end" class="sub mono" font-size="10">running in your vault</text>
+
+  <rect x="80" y="105" width="108" height="52" rx="6" fill="url(#obs-grad)" opacity="0.15" stroke="#a855f7" stroke-width="1"/>
+  <text x="134" y="123" text-anchor="middle" class="card-title" fill="#c4b5fd">Editor</text>
+  <text x="134" y="140" text-anchor="middle" class="card-desc dim">paste · drag</text>
+  <text x="134" y="152" text-anchor="middle" class="card-desc dim">context menu</text>
+
+  <rect x="196" y="105" width="108" height="52" rx="6" fill="url(#obs-grad)" opacity="0.15" stroke="#a855f7" stroke-width="1"/>
+  <text x="250" y="123" text-anchor="middle" class="card-title" fill="#c4b5fd">Command Palette</text>
+  <text x="250" y="140" text-anchor="middle" class="card-desc dim">upload all</text>
+  <text x="250" y="152" text-anchor="middle" class="card-desc dim">download all</text>
+
+  <rect x="312" y="105" width="108" height="52" rx="6" fill="url(#obs-grad)" opacity="0.15" stroke="#a855f7" stroke-width="1"/>
+  <text x="366" y="123" text-anchor="middle" class="card-title" fill="#c4b5fd">Vault</text>
+  <text x="366" y="140" text-anchor="middle" class="card-desc dim">markdown files</text>
+  <text x="366" y="152" text-anchor="middle" class="card-desc dim">attachments</text>
+
+  <rect x="428" y="105" width="100" height="52" rx="6" fill="url(#obs-grad)" opacity="0.15" stroke="#a855f7" stroke-width="1"/>
+  <text x="478" y="123" text-anchor="middle" class="card-title" fill="#c4b5fd">Metadata</text>
+  <text x="478" y="140" text-anchor="middle" class="card-desc dim">frontmatter</text>
+  <text x="478" y="152" text-anchor="middle" class="card-desc dim">cache</text>
+
+  <!-- Arrow 1: events down -->
+  <line x1="300" y1="173" x2="300" y2="205" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="310" y="192" class="arrow-label" fill="#94a3b8">DOM / Obsidian events</text>
+
+  <!-- Layer 2: Plugin -->
+  <rect x="60" y="212" width="480" height="185" rx="10" fill="#1e293b" stroke="#4facfe" stroke-width="2"/>
+  <text x="80" y="234" class="layer-title" fill="#7dd3fc">2 · obsidian-upic-plugin (this project)</text>
+  <text x="530" y="234" text-anchor="end" class="sub mono" font-size="10">main.js · 24.5 KB · TS</text>
+
+  <!-- 3 handlers row -->
+  <rect x="80" y="247" width="142" height="30" rx="5" fill="#0c2d5a" opacity="0.7" stroke="#4facfe" stroke-width="1"/>
+  <text x="151" y="266" text-anchor="middle" class="mono" font-size="10" fill="#7dd3fc">handlers/paste.ts</text>
+
+  <rect x="228" y="247" width="142" height="30" rx="5" fill="#0c2d5a" opacity="0.7" stroke="#4facfe" stroke-width="1"/>
+  <text x="299" y="266" text-anchor="middle" class="mono" font-size="10" fill="#7dd3fc">handlers/drop.ts</text>
+
+  <rect x="376" y="247" width="146" height="30" rx="5" fill="#0c2d5a" opacity="0.7" stroke="#4facfe" stroke-width="1"/>
+  <text x="449" y="266" text-anchor="middle" class="mono" font-size="10" fill="#7dd3fc">handlers/contextMenu.ts</text>
+
+  <!-- 2 commands row -->
+  <rect x="80" y="285" width="218" height="30" rx="5" fill="#0c2d5a" opacity="0.7" stroke="#4facfe" stroke-width="1"/>
+  <text x="189" y="304" text-anchor="middle" class="mono" font-size="10" fill="#7dd3fc">commands/uploadAll.ts</text>
+
+  <rect x="304" y="285" width="218" height="30" rx="5" fill="#0c2d5a" opacity="0.7" stroke="#4facfe" stroke-width="1"/>
+  <text x="413" y="304" text-anchor="middle" class="mono" font-size="10" fill="#7dd3fc">commands/downloadAll.ts</text>
+
+  <!-- Internal responsibilities -->
+  <rect x="80" y="323" width="135" height="62" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+  <text x="147" y="340" text-anchor="middle" class="card-title" fill="#7dd3fc">src/upic.ts</text>
+  <text x="147" y="355" text-anchor="middle" class="card-desc dim">spawn CLI + stage</text>
+  <text x="147" y="369" text-anchor="middle" class="card-desc sub">SHA-1 dedup →</text>
+  <text x="147" y="380" text-anchor="middle" class="card-desc sub">~/.upic-staging/</text>
+
+  <rect x="225" y="323" width="135" height="62" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+  <text x="292" y="340" text-anchor="middle" class="card-title" fill="#7dd3fc">utils/markdown.ts</text>
+  <text x="292" y="355" text-anchor="middle" class="card-desc dim">parse + rewrite</text>
+  <text x="292" y="369" text-anchor="middle" class="card-desc sub">![]() &amp; ![[]]</text>
+  <text x="292" y="380" text-anchor="middle" class="card-desc sub">9 image formats</text>
+
+  <rect x="370" y="323" width="150" height="62" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+  <text x="445" y="340" text-anchor="middle" class="card-title" fill="#7dd3fc">utils/frontmatter.ts</text>
+  <text x="445" y="355" text-anchor="middle" class="card-desc dim">per-file gate</text>
+  <text x="445" y="369" text-anchor="middle" class="card-desc sub">upic-auto-upload:</text>
+  <text x="445" y="380" text-anchor="middle" class="card-desc sub">false → skip</text>
+
+  <!-- Arrow 2: subprocess -->
+  <line x1="300" y1="402" x2="300" y2="432" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="310" y="420" class="arrow-label" fill="#94a3b8">child_process.spawn("uPic", ["-u", path, "-o", "url"])</text>
+
+  <!-- Layer 3: uPic.app -->
+  <rect x="60" y="439" width="480" height="170" rx="10" fill="#1e293b" stroke="#22c55e" stroke-width="2"/>
+  <text x="80" y="461" class="layer-title" fill="#86efac">3 · uPic.app CLI (unmodified)</text>
+  <text x="530" y="461" text-anchor="end" class="sub mono" font-size="10">/Applications/uPic.app</text>
+
+  <rect x="80" y="474" width="108" height="32" rx="5" fill="#064e3b" opacity="0.7" stroke="#22c55e" stroke-width="1"/>
+  <text x="134" y="494" text-anchor="middle" class="card-desc" fill="#86efac">① read config</text>
+
+  <rect x="196" y="474" width="108" height="32" rx="5" fill="#064e3b" opacity="0.7" stroke="#22c55e" stroke-width="1"/>
+  <text x="250" y="494" text-anchor="middle" class="card-desc" fill="#86efac">② compress</text>
+
+  <rect x="312" y="474" width="108" height="32" rx="5" fill="#064e3b" opacity="0.7" stroke="#22c55e" stroke-width="1"/>
+  <text x="366" y="494" text-anchor="middle" class="card-desc" fill="#86efac">③ upload HTTPS</text>
+
+  <rect x="428" y="474" width="94" height="32" rx="5" fill="#064e3b" opacity="0.7" stroke="#22c55e" stroke-width="1"/>
+  <text x="475" y="494" text-anchor="middle" class="card-desc" fill="#86efac">④ print URL</text>
+
+  <rect x="80" y="521" width="210" height="78" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+  <text x="185" y="537" text-anchor="middle" class="card-title" fill="#86efac">BaseUploaderUtil</text>
+  <text x="185" y="553" text-anchor="middle" class="card-desc dim">compressImage()</text>
+  <text x="90" y="572" class="card-desc sub">PNG → libminipng (lossy palette)</text>
+  <text x="90" y="586" class="card-desc sub">JPG → NSBitmapImageRep</text>
+  <text x="90" y="596" class="card-desc" fill="#fbbf24" font-size="9">quality 1–100 (100 = off)</text>
+
+  <rect x="300" y="521" width="220" height="78" rx="6" fill="#0f172a" stroke="#475569" stroke-width="1"/>
+  <text x="410" y="537" text-anchor="middle" class="card-title" fill="#86efac">BaseUploader.upload()</text>
+  <text x="410" y="553" text-anchor="middle" class="card-desc dim">12 adapter types</text>
+  <text x="310" y="572" class="card-desc sub">S3 · Qiniu · UPYUN · Aliyun</text>
+  <text x="310" y="586" class="card-desc sub">Tencent · Imgur · GitHub · Gitee</text>
+  <text x="310" y="600" class="card-desc sub">SMMS · Weibo · Baidu · custom</text>
+
+  <!-- Arrow 3: HTTPS -->
+  <line x1="300" y1="614" x2="300" y2="647" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="310" y="634" class="arrow-label" fill="#94a3b8">HTTPS + auth</text>
+
+  <!-- Layer 4: Image Host -->
+  <rect x="60" y="654" width="480" height="115" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/>
+  <text x="80" y="676" class="layer-title" fill="#fcd34d">4 · Image Host (chosen by UI default)</text>
+  <text x="530" y="676" text-anchor="end" class="sub mono" font-size="10">user config</text>
+
+  <rect x="80" y="691" width="100" height="32" rx="5" fill="#78350f" opacity="0.5" stroke="#f59e0b" stroke-width="1"/>
+  <text x="130" y="711" text-anchor="middle" class="card-desc" fill="#fcd34d">S3 / R2</text>
+  <rect x="186" y="691" width="100" height="32" rx="5" fill="#78350f" opacity="0.5" stroke="#f59e0b" stroke-width="1"/>
+  <text x="236" y="711" text-anchor="middle" class="card-desc" fill="#fcd34d">Qiniu KODO</text>
+  <rect x="292" y="691" width="100" height="32" rx="5" fill="#78350f" opacity="0.5" stroke="#f59e0b" stroke-width="1"/>
+  <text x="342" y="711" text-anchor="middle" class="card-desc" fill="#fcd34d">Imgur</text>
+  <rect x="398" y="691" width="122" height="32" rx="5" fill="#78350f" opacity="0.5" stroke="#f59e0b" stroke-width="1"/>
+  <text x="459" y="711" text-anchor="middle" class="card-desc" fill="#fcd34d">+ 9 more hosts</text>
+
+  <text x="300" y="746" text-anchor="middle" class="card-desc dim">returns stable CDN URL, rewritten inline in your note</text>
+  <text x="300" y="761" text-anchor="middle" class="mono" font-size="11" fill="#fcd34d">→ ![](https://img.aws.xin/uPic/...)</text>
+
+  <text x="300" y="790" text-anchor="middle" class="sub" font-size="9">Zero modification to uPic source · UI settings inherited 1:1 via UserDefaults</text>
+</svg>
