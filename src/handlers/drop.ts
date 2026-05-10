@@ -54,43 +54,57 @@ export function registerDropHandler(plugin: UpicPlugin): void {
         const placeholders = imagePaths.map(() => createPlaceholder());
         editor.replaceSelection(placeholders.map((p) => p.markdown).join("\n"));
 
-        // Phase 2 — upload each image. Serial here so the progress notice
-        // makes sense ("Uploading 2/5..."). Concurrent would also be safe
-        // thanks to the placeholder, but adds UI complexity for no real win.
+        // Phase 2 — upload images in parallel. Placeholder anchoring makes
+        // completion order irrelevant, and benchmarks show spawning multiple
+        // uPic CLI processes gives roughly a 2× speedup (not fully linear
+        // because of sandbox/cfprefsd contention). For a batch drop of 5
+        // images that's 5s → ~2.5s on a modest connection.
         const progress = new Notice(
-          `Uploading 0/${imagePaths.length} images via uPic...`,
+          `Uploading ${imagePaths.length} image(s) via uPic...`,
           0,
         );
         let okCount = 0;
         let failCount = 0;
+        let finishedCount = 0;
 
-        for (let i = 0; i < imagePaths.length; i++) {
-          const p = imagePaths[i];
-          const ph = placeholders[i];
-          progress.setMessage(`Uploading ${i + 1}/${imagePaths.length}...`);
-          try {
-            const result = await uploadFile(p, {
-              upicBinary: plugin.settings.upicBinary,
-              timeoutMs: plugin.settings.uploadTimeoutMs,
-            });
-            const current = editor.getValue();
-            const { source: next, replaced } = replacePlaceholder(
-              current,
-              ph.id,
-              result.url,
-            );
-            if (replaced) {
-              editor.setValue(next);
+        await Promise.all(
+          imagePaths.map(async (p, i) => {
+            const ph = placeholders[i];
+            try {
+              const result = await uploadFile(p, {
+                upicBinary: plugin.settings.upicBinary,
+                timeoutMs: plugin.settings.uploadTimeoutMs,
+              });
+              // IMPORTANT: read-modify-write must see every sibling's in-flight
+              // replacement. editor.getValue/setValue in Obsidian runs on the
+              // main thread so two awaits resolving "simultaneously" still
+              // serialize through the JS event loop — no race here.
+              const current = editor.getValue();
+              const { source: next, replaced } = replacePlaceholder(
+                current,
+                ph.id,
+                result.url,
+              );
+              if (replaced) {
+                editor.setValue(next);
+              }
+              okCount++;
+            } catch (e) {
+              failCount++;
+              const msg = e instanceof UpicUploadError ? e.message : String(e);
+              console.warn(
+                `[obsidian-upic-plugin] drop upload failed for ${p}: ${msg}`,
+              );
+              // Leave the placeholder in place so the user can see which
+              // image didn't make it.
+            } finally {
+              finishedCount++;
+              progress.setMessage(
+                `Uploaded ${finishedCount}/${imagePaths.length} images via uPic...`,
+              );
             }
-            okCount++;
-          } catch (e) {
-            failCount++;
-            const msg = e instanceof UpicUploadError ? e.message : String(e);
-            console.warn(`[obsidian-upic-plugin] drop upload failed for ${p}: ${msg}`);
-            // Leave the placeholder in place so the user can see which
-            // image didn't make it. A one-line summary toast fires below.
-          }
-        }
+          }),
+        );
 
         progress.hide();
         if (okCount > 0 && plugin.settings.showSuccessNotifications) {

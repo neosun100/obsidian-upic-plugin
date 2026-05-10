@@ -521,36 +521,44 @@ function registerDropHandler(plugin) {
         const placeholders = imagePaths.map(() => createPlaceholder());
         editor.replaceSelection(placeholders.map((p) => p.markdown).join("\n"));
         const progress = new import_obsidian3.Notice(
-          `Uploading 0/${imagePaths.length} images via uPic...`,
+          `Uploading ${imagePaths.length} image(s) via uPic...`,
           0
         );
         let okCount = 0;
         let failCount = 0;
-        for (let i = 0; i < imagePaths.length; i++) {
-          const p = imagePaths[i];
-          const ph = placeholders[i];
-          progress.setMessage(`Uploading ${i + 1}/${imagePaths.length}...`);
-          try {
-            const result = await uploadFile(p, {
-              upicBinary: plugin.settings.upicBinary,
-              timeoutMs: plugin.settings.uploadTimeoutMs
-            });
-            const current = editor.getValue();
-            const { source: next, replaced } = replacePlaceholder(
-              current,
-              ph.id,
-              result.url
-            );
-            if (replaced) {
-              editor.setValue(next);
+        let finishedCount = 0;
+        await Promise.all(
+          imagePaths.map(async (p, i) => {
+            const ph = placeholders[i];
+            try {
+              const result = await uploadFile(p, {
+                upicBinary: plugin.settings.upicBinary,
+                timeoutMs: plugin.settings.uploadTimeoutMs
+              });
+              const current = editor.getValue();
+              const { source: next, replaced } = replacePlaceholder(
+                current,
+                ph.id,
+                result.url
+              );
+              if (replaced) {
+                editor.setValue(next);
+              }
+              okCount++;
+            } catch (e) {
+              failCount++;
+              const msg = e instanceof UpicUploadError ? e.message : String(e);
+              console.warn(
+                `[obsidian-upic-plugin] drop upload failed for ${p}: ${msg}`
+              );
+            } finally {
+              finishedCount++;
+              progress.setMessage(
+                `Uploaded ${finishedCount}/${imagePaths.length} images via uPic...`
+              );
             }
-            okCount++;
-          } catch (e) {
-            failCount++;
-            const msg = e instanceof UpicUploadError ? e.message : String(e);
-            console.warn(`[obsidian-upic-plugin] drop upload failed for ${p}: ${msg}`);
-          }
-        }
+          })
+        );
         progress.hide();
         if (okCount > 0 && plugin.settings.showSuccessNotifications) {
           new import_obsidian3.Notice(`Uploaded ${okCount} image(s) via uPic.`);
@@ -669,39 +677,51 @@ async function uploadAllImages(plugin) {
   const progress = new import_obsidian5.Notice(`Uploading 0/${refs.length} images via uPic...`, 0);
   let okCount = 0;
   let failCount = 0;
-  const sorted = [...refs].sort((a, b) => b.index - a.index);
+  let finishedCount = 0;
+  const uploadResults = await Promise.all(
+    refs.map(async (ref) => {
+      const localPath = await resolveLocal(plugin, ref, file.path);
+      if (!localPath) {
+        failCount++;
+        finishedCount++;
+        progress.setMessage(`Uploading ${finishedCount}/${refs.length} images...`);
+        return { ref, url: null, localPath: null };
+      }
+      try {
+        const result = await uploadFile(localPath, {
+          upicBinary: plugin.settings.upicBinary,
+          timeoutMs: plugin.settings.uploadTimeoutMs
+        });
+        okCount++;
+        return { ref, url: result.url, localPath };
+      } catch (e) {
+        failCount++;
+        const msg = e instanceof UpicUploadError ? e.message : String(e);
+        console.warn(`[obsidian-upic-plugin] upload failed for ${localPath}: ${msg}`);
+        return { ref, url: null, localPath };
+      } finally {
+        finishedCount++;
+        progress.setMessage(`Uploaded ${finishedCount}/${refs.length} images...`);
+      }
+    })
+  );
+  const sortedResults = [...uploadResults].sort((a, b) => b.ref.index - a.ref.index);
   let newSource = source;
-  for (let i = 0; i < sorted.length; i++) {
-    const ref = sorted[i];
-    progress.setMessage(`Uploading ${i + 1}/${refs.length} images via uPic...`);
-    const localPath = await resolveLocal(plugin, ref, file.path);
-    if (!localPath) {
-      failCount++;
+  for (const { ref, url, localPath } of sortedResults) {
+    if (!url)
       continue;
-    }
-    try {
-      const result = await uploadFile(localPath, {
-        upicBinary: plugin.settings.upicBinary,
-        timeoutMs: plugin.settings.uploadTimeoutMs
-      });
-      const md = buildMarkdownImage(result.url, ref.alt);
-      newSource = newSource.slice(0, ref.index) + md + newSource.slice(ref.index + ref.raw.length);
-      okCount++;
-      if (plugin.settings.deleteLocalAfterUpload) {
-        const tfile = plugin.app.vault.getAbstractFileByPath(
-          plugin.app.metadataCache.getFirstLinkpathDest(ref.target, file.path)?.path ?? ""
-        );
-        if (tfile instanceof import_obsidian5.TFile) {
-          try {
-            await plugin.app.vault.delete(tfile);
-          } catch {
-          }
+    const md = buildMarkdownImage(url, ref.alt);
+    newSource = newSource.slice(0, ref.index) + md + newSource.slice(ref.index + ref.raw.length);
+    if (plugin.settings.deleteLocalAfterUpload && localPath) {
+      const tfile = plugin.app.vault.getAbstractFileByPath(
+        plugin.app.metadataCache.getFirstLinkpathDest(ref.target, file.path)?.path ?? ""
+      );
+      if (tfile instanceof import_obsidian5.TFile) {
+        try {
+          await plugin.app.vault.delete(tfile);
+        } catch {
         }
       }
-    } catch (e) {
-      failCount++;
-      const msg = e instanceof UpicUploadError ? e.message : String(e);
-      console.warn(`[obsidian-upic-plugin] upload failed for ${localPath}: ${msg}`);
     }
   }
   editor.setValue(newSource);
