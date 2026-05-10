@@ -1,15 +1,20 @@
 /**
- * Drop handler: when the user drags an image file from Finder (or the desktop)
- * into the editor, upload it instead of — or before — letting Obsidian save
- * the local attachment. Works for file-drops; data-URL drops (from browsers)
- * fall back to their tmp file.
+ * Drop handler: uses the same placeholder strategy as paste, but since
+ * `editor-drop` gives us all files in a single event, we can insert every
+ * placeholder up front in source order, then process the uploads either
+ * serially or in parallel — either way, completion order doesn't matter
+ * because each upload's replacement is anchored to its own UUID.
  */
 import { Editor, MarkdownView, Notice } from "obsidian";
 
 import type UpicPlugin from "../../main";
 import { uploadFile, UpicUploadError } from "../upic";
-import { buildMarkdownImage, hasImageExtension } from "../utils/markdown";
+import { hasImageExtension } from "../utils/markdown";
 import { shouldAutoUpload } from "../utils/frontmatter";
+import {
+  createPlaceholder,
+  replacePlaceholder,
+} from "../utils/placeholder";
 
 export function registerDropHandler(plugin: UpicPlugin): void {
   plugin.registerEvent(
@@ -29,11 +34,12 @@ export function registerDropHandler(plugin: UpicPlugin): void {
         const files = evt.dataTransfer?.files;
         if (!files || files.length === 0) return;
 
-        // Collect image files (keep non-image files to be handled by Obsidian's default).
+        // Collect image paths. Electron attaches the real filesystem path
+        // to dropped Files; non-image files fall through to Obsidian's
+        // default handler.
         const imagePaths: string[] = [];
         for (let i = 0; i < files.length; i++) {
           const f = files[i] as File & { path?: string };
-          // Electron exposes the real filesystem path on dropped File objects.
           if (f.path && hasImageExtension(f.name)) {
             imagePaths.push(f.path);
           }
@@ -43,28 +49,58 @@ export function registerDropHandler(plugin: UpicPlugin): void {
 
         evt.preventDefault();
 
-        const markdowns: string[] = [];
-        for (const p of imagePaths) {
-          const notice = new Notice(`Uploading ${p.split("/").pop()}...`, 0);
+        // Phase 1 — insert one placeholder per image, joined with newlines
+        // so each upload ends up on its own line in the note.
+        const placeholders = imagePaths.map(() => createPlaceholder());
+        editor.replaceSelection(placeholders.map((p) => p.markdown).join("\n"));
+
+        // Phase 2 — upload each image. Serial here so the progress notice
+        // makes sense ("Uploading 2/5..."). Concurrent would also be safe
+        // thanks to the placeholder, but adds UI complexity for no real win.
+        const progress = new Notice(
+          `Uploading 0/${imagePaths.length} images via uPic...`,
+          0,
+        );
+        let okCount = 0;
+        let failCount = 0;
+
+        for (let i = 0; i < imagePaths.length; i++) {
+          const p = imagePaths[i];
+          const ph = placeholders[i];
+          progress.setMessage(`Uploading ${i + 1}/${imagePaths.length}...`);
           try {
             const result = await uploadFile(p, {
               upicBinary: plugin.settings.upicBinary,
               timeoutMs: plugin.settings.uploadTimeoutMs,
             });
-            markdowns.push(buildMarkdownImage(result.url, ""));
+            const current = editor.getValue();
+            const { source: next, replaced } = replacePlaceholder(
+              current,
+              ph.id,
+              result.url,
+            );
+            if (replaced) {
+              editor.setValue(next);
+            }
+            okCount++;
           } catch (e) {
+            failCount++;
             const msg = e instanceof UpicUploadError ? e.message : String(e);
-            new Notice(`Upload failed for ${p}: ${msg}`, 8000);
-          } finally {
-            notice.hide();
+            console.warn(`[obsidian-upic-plugin] drop upload failed for ${p}: ${msg}`);
+            // Leave the placeholder in place so the user can see which
+            // image didn't make it. A one-line summary toast fires below.
           }
         }
 
-        if (markdowns.length > 0) {
-          editor.replaceSelection(markdowns.join("\n"));
-          if (plugin.settings.showSuccessNotifications) {
-            new Notice(`Uploaded ${markdowns.length} image(s) via uPic.`);
-          }
+        progress.hide();
+        if (okCount > 0 && plugin.settings.showSuccessNotifications) {
+          new Notice(`Uploaded ${okCount} image(s) via uPic.`);
+        }
+        if (failCount > 0) {
+          new Notice(
+            `${failCount} image(s) failed to upload. Placeholders left in place — re-run the upload or delete them manually.`,
+            8000,
+          );
         }
       },
     ),

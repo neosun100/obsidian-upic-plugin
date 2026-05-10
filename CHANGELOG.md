@@ -7,7 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Concurrent paste race condition.** When the user pasted multiple images
+  in quick succession, the async uploads would complete in an unpredictable
+  order and each `editor.replaceSelection` call would land at the current
+  cursor position — producing out-of-order URLs, runs of concatenated links,
+  and URLs that appeared in unrelated parts of the note if the user kept
+  typing while uploads were in flight.
+
+  The fix introduces a **placeholder strategy** (see [`src/utils/placeholder.ts`](./src/utils/placeholder.ts)):
+  paste / drop synchronously insert a unique placeholder
+  (`![uploading…](upic://pending-<uuid>)`) at the cursor *before* starting
+  the upload, and completion does a document-wide search-and-replace anchored
+  on the UUID. Uploads can now finish in any order without racing; the user
+  can keep typing and the placeholders stay pinned where they were inserted.
+
+  Additional benefits:
+  - Temp-file names use the placeholder's UUID instead of `Date.now()`,
+    eliminating a theoretical same-millisecond collision.
+  - On upload failure the placeholder is rewritten in place to a vault
+    wikilink fallback (no data loss, and broken uploads are visibly marked).
+  - Drop handler retains a single progress notice ("Uploading 3/5...") while
+    still benefiting from the placeholder anchoring.
+
 ### Added
+
+- `src/utils/placeholder.ts` — 111-line placeholder module with
+  `createPlaceholder` / `replacePlaceholder` / `findPlaceholders` /
+  `isPendingUrl` helpers.
+- 17 new `tests/placeholder.test.ts` cases covering id uniqueness, alt
+  preservation, idempotence when the placeholder was deleted, and four
+  concurrency scenarios (reverse-order completion, typing between pastes,
+  one-fails-others-unaffected, 10-placeholder shuffled replace).
+- **Test count: 46 → 63** (all passing, runs in ~300 ms offline).
+
+### Documentation
 
 - Three hand-drawn SVG architecture diagrams in `docs/`, rendered at 2×
   resolution and hosted on the CDN for inline use in README and docs:

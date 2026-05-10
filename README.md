@@ -6,7 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![TypeScript](https://img.shields.io/badge/typescript-5.3-blue.svg)](https://www.typescriptlang.org/)
 [![Obsidian](https://img.shields.io/badge/obsidian-1.4+-purple.svg)](https://obsidian.md)
-[![Tests: 46 passed](https://img.shields.io/badge/tests-46%20passed-brightgreen.svg)](#testing)
+[![Tests: 63 passed](https://img.shields.io/badge/tests-63%20passed-brightgreen.svg)](#testing)
 [![Platform: macOS](https://img.shields.io/badge/platform-macOS-lightgrey.svg)](#)
 
 ## Why

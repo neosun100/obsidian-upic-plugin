@@ -263,6 +263,181 @@ var import_fs2 = require("fs");
 var import_os2 = require("os");
 var import_path2 = require("path");
 
+// src/utils/frontmatter.ts
+function shouldAutoUpload(frontmatter) {
+  if (!frontmatter)
+    return true;
+  const v = frontmatter["upic-auto-upload"];
+  if (v === false)
+    return false;
+  if (typeof v === "string") {
+    const s = v.trim().toLowerCase();
+    if (s === "false" || s === "off" || s === "no" || s === "0")
+      return false;
+  }
+  return true;
+}
+
+// src/utils/placeholder.ts
+var import_crypto2 = require("crypto");
+var PENDING_URL_SCHEME = "upic://pending-";
+var PENDING_ALT = "uploading\u2026";
+function createPlaceholder() {
+  const id = (0, import_crypto2.randomUUID)();
+  const pendingUrl = `${PENDING_URL_SCHEME}${id}`;
+  const markdown = `![${PENDING_ALT}](${pendingUrl})`;
+  return { id, pendingUrl, markdown };
+}
+function replacePlaceholder(source, id, realUrl, alt = "") {
+  const pending = `${PENDING_URL_SCHEME}${id}`;
+  const escaped = pending.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp(`!\\[([^\\]]*)\\]\\(${escaped}\\)`, "g");
+  let replaced = false;
+  const newSource = source.replace(pattern, (_match, existingAlt) => {
+    replaced = true;
+    let finalAlt;
+    if (alt) {
+      finalAlt = alt;
+    } else if (existingAlt !== PENDING_ALT) {
+      finalAlt = existingAlt;
+    } else {
+      finalAlt = "";
+    }
+    return `![${finalAlt}](${realUrl})`;
+  });
+  return { source: newSource, replaced };
+}
+
+// src/handlers/paste.ts
+function extFromMime(mime) {
+  switch (mime) {
+    case "image/png":
+      return "png";
+    case "image/jpeg":
+      return "jpg";
+    case "image/gif":
+      return "gif";
+    case "image/webp":
+      return "webp";
+    case "image/svg+xml":
+      return "svg";
+    case "image/bmp":
+      return "bmp";
+    case "image/tiff":
+      return "tiff";
+    case "image/avif":
+      return "avif";
+    default:
+      return "png";
+  }
+}
+function registerPasteHandler(plugin) {
+  plugin.registerEvent(
+    plugin.app.workspace.on(
+      "editor-paste",
+      async (evt, editor, view) => {
+        if (!plugin.settings.autoUploadOnPaste)
+          return;
+        const file = view.file;
+        if (file && !shouldAutoUpload(plugin.app.metadataCache.getFileCache(file)?.frontmatter)) {
+          return;
+        }
+        const items = evt.clipboardData?.items;
+        if (!items || items.length === 0)
+          return;
+        let imageItem = null;
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].kind === "file" && items[i].type.startsWith("image/")) {
+            imageItem = items[i];
+            break;
+          }
+        }
+        if (!imageItem)
+          return;
+        evt.preventDefault();
+        const blob = imageItem.getAsFile();
+        if (!blob)
+          return;
+        const placeholder = createPlaceholder();
+        editor.replaceSelection(placeholder.markdown);
+        const ext = extFromMime(imageItem.type);
+        const tmpName = `upic-paste-${placeholder.id}.${ext}`;
+        const tmpPath = (0, import_path2.resolve)((0, import_os2.tmpdir)(), tmpName);
+        const arrayBuffer = await blob.arrayBuffer();
+        (0, import_fs2.writeFileSync)(tmpPath, Buffer.from(arrayBuffer));
+        try {
+          const result = await uploadFile(tmpPath, {
+            upicBinary: plugin.settings.upicBinary,
+            timeoutMs: plugin.settings.uploadTimeoutMs
+          });
+          const current = editor.getValue();
+          const { source: next, replaced } = replacePlaceholder(
+            current,
+            placeholder.id,
+            result.url
+          );
+          if (replaced) {
+            editor.setValue(next);
+          } else {
+            new import_obsidian2.Notice(`Uploaded (placeholder was removed): ${result.url}`, 8e3);
+          }
+          if (plugin.settings.showSuccessNotifications) {
+            new import_obsidian2.Notice(`Uploaded \u2192 ${result.url}`);
+          }
+        } catch (e) {
+          const msg = e instanceof UpicUploadError ? e.message : String(e);
+          new import_obsidian2.Notice(`uPic upload failed: ${msg}`, 8e3);
+          try {
+            await fallbackReplacePlaceholder(
+              plugin,
+              editor,
+              view,
+              tmpPath,
+              ext,
+              placeholder.id
+            );
+          } catch {
+          }
+        } finally {
+          if ((0, import_fs2.existsSync)(tmpPath)) {
+            try {
+              (0, import_fs2.unlinkSync)(tmpPath);
+            } catch {
+            }
+          }
+        }
+      }
+    )
+  );
+}
+async function fallbackReplacePlaceholder(plugin, editor, view, srcPath, ext, placeholderId) {
+  const sourceFile = view.file;
+  if (!sourceFile)
+    return;
+  const data = require("fs").readFileSync(srcPath);
+  const name = `Pasted image ${Date.now()}.${ext}`;
+  const vaultAny = plugin.app.vault;
+  const dest = await vaultAny.getAvailablePathForAttachment?.(name, sourceFile.path) ?? name;
+  await plugin.app.vault.createBinary(dest, data);
+  const current = editor.getValue();
+  const { source: next } = replacePlaceholder(
+    current,
+    placeholderId,
+    dest,
+    // Intentionally blank alt; this is a local fallback, not a user caption.
+    ""
+  );
+  const wikilink = `![[${dest}]]`;
+  const finalSource = next.replace(
+    new RegExp(`!\\[\\]\\(${dest.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&")}\\)`),
+    wikilink
+  );
+  editor.setValue(finalSource);
+}
+
+// src/handlers/drop.ts
+var import_obsidian3 = require("obsidian");
+
 // src/utils/markdown.ts
 var MD_IMAGE_RE = /!\[([^\]]*)\]\(([^)\s]+)\)/g;
 var WIKILINK_IMAGE_RE = /!\[\[([^\]|]+?)(?:\|([^\]]*))?\]\]/g;
@@ -318,119 +493,7 @@ function buildMarkdownImage(url, alt = "") {
   return `![${alt}](${url})`;
 }
 
-// src/utils/frontmatter.ts
-function shouldAutoUpload(frontmatter) {
-  if (!frontmatter)
-    return true;
-  const v = frontmatter["upic-auto-upload"];
-  if (v === false)
-    return false;
-  if (typeof v === "string") {
-    const s = v.trim().toLowerCase();
-    if (s === "false" || s === "off" || s === "no" || s === "0")
-      return false;
-  }
-  return true;
-}
-
-// src/handlers/paste.ts
-function extFromMime(mime) {
-  switch (mime) {
-    case "image/png":
-      return "png";
-    case "image/jpeg":
-      return "jpg";
-    case "image/gif":
-      return "gif";
-    case "image/webp":
-      return "webp";
-    case "image/svg+xml":
-      return "svg";
-    case "image/bmp":
-      return "bmp";
-    case "image/tiff":
-      return "tiff";
-    case "image/avif":
-      return "avif";
-    default:
-      return "png";
-  }
-}
-function registerPasteHandler(plugin) {
-  plugin.registerEvent(
-    plugin.app.workspace.on(
-      "editor-paste",
-      async (evt, editor, view) => {
-        if (!plugin.settings.autoUploadOnPaste)
-          return;
-        const file = view.file;
-        if (file && !shouldAutoUpload(plugin.app.metadataCache.getFileCache(file)?.frontmatter)) {
-          return;
-        }
-        const items = evt.clipboardData?.items;
-        if (!items || items.length === 0)
-          return;
-        let imageItem = null;
-        for (let i = 0; i < items.length; i++) {
-          if (items[i].kind === "file" && items[i].type.startsWith("image/")) {
-            imageItem = items[i];
-            break;
-          }
-        }
-        if (!imageItem)
-          return;
-        evt.preventDefault();
-        const blob = imageItem.getAsFile();
-        if (!blob)
-          return;
-        const ext = extFromMime(imageItem.type);
-        const tmpName = `upic-paste-${Date.now()}.${ext}`;
-        const tmpPath = (0, import_path2.resolve)((0, import_os2.tmpdir)(), tmpName);
-        const arrayBuffer = await blob.arrayBuffer();
-        (0, import_fs2.writeFileSync)(tmpPath, Buffer.from(arrayBuffer));
-        const notice = new import_obsidian2.Notice(`Uploading pasted image via uPic...`, 0);
-        try {
-          const result = await uploadFile(tmpPath, {
-            upicBinary: plugin.settings.upicBinary,
-            timeoutMs: plugin.settings.uploadTimeoutMs
-          });
-          editor.replaceSelection(buildMarkdownImage(result.url, ""));
-          if (plugin.settings.showSuccessNotifications) {
-            new import_obsidian2.Notice(`Uploaded \u2192 ${result.url}`);
-          }
-        } catch (e) {
-          const msg = e instanceof UpicUploadError ? e.message : String(e);
-          new import_obsidian2.Notice(`uPic upload failed: ${msg}`, 8e3);
-          try {
-            await fallbackSaveToVault(plugin, editor, view, tmpPath, ext);
-          } catch {
-          }
-        } finally {
-          notice.hide();
-          if ((0, import_fs2.existsSync)(tmpPath)) {
-            try {
-              (0, import_fs2.unlinkSync)(tmpPath);
-            } catch {
-            }
-          }
-        }
-      }
-    )
-  );
-}
-async function fallbackSaveToVault(plugin, editor, view, srcPath, ext) {
-  const sourceFile = view.file;
-  if (!sourceFile)
-    return;
-  const data = require("fs").readFileSync(srcPath);
-  const name = `Pasted image ${Date.now()}.${ext}`;
-  const dest = await plugin.app.vault.getAvailablePathForAttachment?.(name, sourceFile.path) ?? name;
-  await plugin.app.vault.createBinary(dest, data);
-  editor.replaceSelection(`![[${dest}]]`);
-}
-
 // src/handlers/drop.ts
-var import_obsidian3 = require("obsidian");
 function registerDropHandler(plugin) {
   plugin.registerEvent(
     plugin.app.workspace.on(
@@ -455,27 +518,48 @@ function registerDropHandler(plugin) {
         if (imagePaths.length === 0)
           return;
         evt.preventDefault();
-        const markdowns = [];
-        for (const p of imagePaths) {
-          const notice = new import_obsidian3.Notice(`Uploading ${p.split("/").pop()}...`, 0);
+        const placeholders = imagePaths.map(() => createPlaceholder());
+        editor.replaceSelection(placeholders.map((p) => p.markdown).join("\n"));
+        const progress = new import_obsidian3.Notice(
+          `Uploading 0/${imagePaths.length} images via uPic...`,
+          0
+        );
+        let okCount = 0;
+        let failCount = 0;
+        for (let i = 0; i < imagePaths.length; i++) {
+          const p = imagePaths[i];
+          const ph = placeholders[i];
+          progress.setMessage(`Uploading ${i + 1}/${imagePaths.length}...`);
           try {
             const result = await uploadFile(p, {
               upicBinary: plugin.settings.upicBinary,
               timeoutMs: plugin.settings.uploadTimeoutMs
             });
-            markdowns.push(buildMarkdownImage(result.url, ""));
+            const current = editor.getValue();
+            const { source: next, replaced } = replacePlaceholder(
+              current,
+              ph.id,
+              result.url
+            );
+            if (replaced) {
+              editor.setValue(next);
+            }
+            okCount++;
           } catch (e) {
+            failCount++;
             const msg = e instanceof UpicUploadError ? e.message : String(e);
-            new import_obsidian3.Notice(`Upload failed for ${p}: ${msg}`, 8e3);
-          } finally {
-            notice.hide();
+            console.warn(`[obsidian-upic-plugin] drop upload failed for ${p}: ${msg}`);
           }
         }
-        if (markdowns.length > 0) {
-          editor.replaceSelection(markdowns.join("\n"));
-          if (plugin.settings.showSuccessNotifications) {
-            new import_obsidian3.Notice(`Uploaded ${markdowns.length} image(s) via uPic.`);
-          }
+        progress.hide();
+        if (okCount > 0 && plugin.settings.showSuccessNotifications) {
+          new import_obsidian3.Notice(`Uploaded ${okCount} image(s) via uPic.`);
+        }
+        if (failCount > 0) {
+          new import_obsidian3.Notice(
+            `${failCount} image(s) failed to upload. Placeholders left in place \u2014 re-run the upload or delete them manually.`,
+            8e3
+          );
         }
       }
     )
