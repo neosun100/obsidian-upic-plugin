@@ -44,6 +44,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- **`docs/PERFORMANCE.md`** — full performance journey and lessons learned
+  from a deep 2026-05-10 → 05-11 debugging session. Covers measurement
+  methodology, the ~5 s fixed overhead breakdown (Electron cold-start +
+  sandbox bookmark checks dominate; compression and network are *not* the
+  bottleneck), common misconceptions (macOS Full Disk Access does not apply
+  to sandboxed apps!), and three optimization paths for future work
+  including a ~10× speedup via direct S3/R2 bypass. Includes raw data from
+  network latency measurements and serial vs. parallel upload experiments.
 - Three hand-drawn SVG architecture diagrams in `docs/`, rendered at 2×
   resolution and hosted on the CDN for inline use in README and docs:
   - `architecture.svg` — four-layer system diagram (Obsidian editor → TS
@@ -55,9 +63,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README now embeds these diagrams in the Features, How It Works, and
   Related Projects sections so they render correctly on GitHub, Notion, and
   any Markdown viewer.
+- README gained a new "Performance" section linking to the deep-dive doc.
 
 ### Changed
 
+- **Parallelized batch uploads.** `drop.ts` and `commands/uploadAll.ts` now
+  use `Promise.all` instead of serial `for-await-of`, measured at ~2.02×
+  speedup for 3-file batches. Combined with the placeholder strategy this
+  is fully race-safe — concurrent uploads can't clobber each other's
+  cursor positions. See commit `ab87e40`.
 - README "How It Works" section rewritten: ASCII-art diagram replaced by the
   `architecture.png` CDN image, and a new **Event Flow** subsection added
   with the `event-flow.png` diagram showing both decision gates

@@ -156,10 +156,29 @@ Three trigger surfaces converge on a single pipeline with two decision gates:
 - **One spawn:** all paths converge on a single `spawn(UPIC_BINARY, ["-u", safePath, "-o", "url"])` call, no shell involved.
 - **Atomic rewrite:** on success, `editor.replaceSelection(markdownImageLink)` inserts the URL inline. On failure, paste falls back to a local vault attachment so content is never lost.
 
+## Performance
+
+Each upload runs as a fresh spawn of `uPic.app`. On a typical setup, that's
+**~5 seconds steady-state** for small screenshots, dominated by Electron
+cold-start inside uPic itself (not the network, not compression). The plugin
+masks this latency with:
+
+- **Placeholders**: `![uploading…](upic://pending-<uuid>)` appears at the cursor
+  *synchronously* on paste/drop — you keep typing while the actual upload runs
+  in the background. Once uPic returns, the placeholder is swapped document-wide
+  by UUID.
+- **Parallel batch uploads**: `drop` and `uploadAll` use `Promise.all` instead
+  of serial `await`, giving ~2× throughput for multi-image operations.
+
+For a deep dive — including the measurement methodology, common misconceptions
+(Full Disk Access doesn't help sandboxed apps!), and the ~5 hour "bypass uPic
+via direct R2" path that could give a ~10× speedup — see
+**[docs/PERFORMANCE.md](./docs/PERFORMANCE.md)**.
+
 ## Testing
 
 ```bash
-npm test              # 46 tests, runs in <500ms, fully offline
+npm test              # 63 tests, runs in <500ms, fully offline
 npm run typecheck     # TypeScript strict-null checks
 ```
 
@@ -170,6 +189,7 @@ npm run typecheck     # TypeScript strict-null checks
 | [`tests/url-extract.test.ts`](./tests/url-extract.test.ts) | 10 | uPic stdout parsing: marker detection, CRLF, whitespace handling, error-message fallthrough |
 | [`tests/markdown.test.ts`](./tests/markdown.test.ts) | 28 | Markdown + wikilink image parsing, extension detection, network URL detection, rewrite ordering, frontmatter gate |
 | [`tests/upic.test.ts`](./tests/upic.test.ts) | 8 | Sandbox whitelist classification, staging dedup, content-hash filename generation |
+| [`tests/placeholder.test.ts`](./tests/placeholder.test.ts) | 17 | Placeholder scheme parsing, concurrent-paste UUID isolation, document-wide replacement, alt-text precedence |
 
 The tests run fully offline — they don't spawn uPic or touch the network. Event handlers and Obsidian API integration are exercised in a real vault during manual testing; adding Obsidian-app automation tests (via something like [obsidian-tools](https://github.com/lucasoshiro/obsidian-tools)) is on the roadmap.
 
